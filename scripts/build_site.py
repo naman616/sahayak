@@ -6,9 +6,11 @@
 Only static files come out, which is all GitHub Pages serves. The app itself needs Python and runs on your own computer.
 """
 import html
+import io
 import json
 import re
 import sys
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -72,16 +74,44 @@ def build() -> dict[str, str]:
     return {"index.html": page, "schemes.json": json.dumps(data, ensure_ascii=False, indent=1) + "\n", "favicon.svg": FAVICON + "\n", ".nojekyll": ""}
 
 
+# The files of the engine that the in-browser demo runs (no database, encryption, web or browser-automation code)
+ENGINE_FILES = ["config", "rules", "matcher", "interview", "places", "documents", "security", "schemes", "schemes_seed",
+                "schemes_seed2", "demo"]
+
+
+def engine_zip() -> bytes:
+    """A reproducible zip (fixed dates, fixed order) so `--check` can tell if it is out of date."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for name in ENGINE_FILES:
+            info = zipfile.ZipInfo(f"sahayak/{name}.py", date_time=(2026, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            z.writestr(info, (ROOT / "sahayak" / f"{name}.py").read_bytes().replace(b"\r\n", b"\n"))
+    return buf.getvalue()
+
+
+def build_files() -> dict[str, bytes]:
+    """Everything in docs/, as bytes."""
+    files = {n: b.encode("utf8") for n, b in build().items()}
+    for name in ("index.html", "demo.js", "demo.css"):
+        files[f"demo/{name}"] = (ROOT / "scripts" / "demo" / name).read_bytes().replace(b"\r\n", b"\n")
+    files["demo/app.css"] = (ROOT / "web" / "static" / "app.css").read_bytes().replace(b"\r\n", b"\n")   # the demo looks like the app
+    files["demo/engine.zip"] = engine_zip()
+    return files
+
+
 def main() -> int:
-    out = build()
+    out = build_files()
     docs = ROOT / "docs"
     if "--check" in sys.argv:
-        stale = [n for n, body in out.items() if not (docs / n).exists() or (docs / n).read_text(encoding="utf8") != body]
+        stale = [n for n, body in out.items() if not (docs / n).exists() or (docs / n).read_bytes() != body]
         print("docs/ is up to date" if not stale else f"docs/ is out of date: {stale}. Run python scripts/build_site.py")
         return 1 if stale else 0
-    docs.mkdir(exist_ok=True)
     for name, body in out.items():
-        (docs / name).write_text(body, encoding="utf8", newline="\n")
+        path = docs / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(body)
     print(f"wrote {len(out)} files to {docs}")
     return 0
 

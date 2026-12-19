@@ -1,0 +1,11 @@
+/* Demo-only additions to app.css (the stylesheet of the real app). */
+.tabs { grid-template-columns: repeat(3, 1fr); }
+button.card { width: 100%; text-align: left; font: inherit; cursor: pointer; }
+.demo-note { font-size: .85rem; color: var(--muted); margin: .2rem 0 .8rem; }
+.spin { width: 2.2rem; height: 2.2rem; border: 4px solid var(--line); border-top-color: var(--green); border-radius: 50%; animation: turn 1s linear infinite; margin: 1rem 0; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; border-top-color: var(--line); } }
+main:focus { outline: none; }
+.row-btn { display: flex; gap: .6rem; flex-wrap: wrap; }
+.row-btn .btn { width: auto; }
+@media (max-width: 26rem) { .brand span { display: none; } }

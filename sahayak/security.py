@@ -8,9 +8,22 @@ import shutil
 
 import os
 
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from . import config
 
-from . import config, db
+
+def _aesgcm():
+    """Loaded when a paper is stored or read, so reading answers (and the in-browser demo) never needs the encryption library."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    return AESGCM
+
+
+class _LazyDb:
+    def __getattr__(self, name):
+        from . import db as real
+        return getattr(real, name)
+
+
+db = _LazyDb()   # the database module is only loaded when something is actually read or written
 
 CONSENT_VERSION = "v1"
 CONSENT_TEXT = {
@@ -59,7 +72,7 @@ def mask_obj(o):
 def _key() -> bytes:
     config.ensure_dirs()
     if not config.KEY_FILE.exists():
-        config.KEY_FILE.write_bytes(AESGCM.generate_key(bit_length=256))
+        config.KEY_FILE.write_bytes(_aesgcm().generate_key(bit_length=256))
     return config.KEY_FILE.read_bytes()
 
 
@@ -68,13 +81,13 @@ def vault_put(user_id: int, doc_id: int, data: bytes) -> str:
     d.mkdir(parents=True, exist_ok=True)
     p = d / f"{doc_id}.enc"
     nonce = os.urandom(12)
-    p.write_bytes(nonce + AESGCM(_key()).encrypt(nonce, data, None))  # AES-256-GCM
+    p.write_bytes(nonce + _aesgcm()(_key()).encrypt(nonce, data, None))  # AES-256-GCM
     return str(p)
 
 
 def vault_get(path: str) -> bytes:
     raw = open(path, "rb").read()
-    return AESGCM(_key()).decrypt(raw[:12], raw[12:], None)
+    return _aesgcm()(_key()).decrypt(raw[:12], raw[12:], None)
 
 
 # ---------- consent and deletion ----------

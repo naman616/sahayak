@@ -32,7 +32,6 @@ SOURCE_TEXT = {forms.SRC_DOC: ("From your document", "तुमच्या क�
                forms.SRC_ANS: ("From your answers", "तुमच्या उत्तरांवरून", "आपके जवाबों से"),
                forms.SRC_USER: ("You typed this", "तुम्ही लिहिले", "आपने लिखा"),
                forms.SRC_NONE: ("Not found: please enter it", "सापडले नाही: कृपया लिहा", "नहीं मिला: कृपया लिखें")}
-OLD_DISTRICTS = {"Aurangabad", "Osmanabad", "Ahmednagar", "Mumbai"}
 NAV = [("ask", "Questions", "प्रश्न", "सवाल",
         '<path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"/><circle cx="12" cy="18" r=".6"/><circle cx="12" cy="12" r="10"/>'),
        ("schemes", "Schemes", "योजना", "योजनाएँ", '<path d="M4 5h16M4 12h16M4 19h16"/>'),
@@ -189,7 +188,7 @@ def create_app(start_portal: bool = True) -> Flask:
         yes = {"en": "Yes", "hi": "हाँ", "mr": "होय"}[g.lang]
         no = {"en": "No", "hi": "नहीं", "mr": "नाही"}[g.lang]
         choices = [(v, interview.choice_label(v, g.lang)) for v in spec.get("options", {})]
-        districts = sorted(d for d in interview.MH_DISTRICTS if d not in OLD_DISTRICTS) if (pend == "district" and p.get("state") == "Maharashtra") else []
+        districts = interview.mh_district_choices() if (pend == "district" and p.get("state") == "Maharashtra") else []
         q = interview.question(pend, g.lang)
         n = _answered_count() + 1
         return page("ask.html", "ask", field=pend, spec=spec, question=q, long=len(q) > 110, yes=yes, no=no, choices=choices,
@@ -217,13 +216,7 @@ def create_app(start_portal: bool = True) -> Flask:
         field = request.form.get("field")
         p = profile()
         if field in interview.FIELDS and field in p:
-            p.pop(field)
-            for grp, members in interview.GROUPS.items():  # a changed group answer reopens its members too
-                if field == grp:
-                    for m in members:
-                        p.pop(m, None)
-            for derived in interview.DERIVED.get(field, []):  # e.g. "no farmland" had set land to 0 hectares
-                p.pop(derived, None)
+            p = interview.reopen(p, field)
             p["_pending"] = field
             db.set_profile(g.uid, p)
             db.audit(g.uid, "user", "change_answer", {"field": field})

@@ -1,0 +1,5 @@
+# Upload only the static site. Nothing else (keys, data, .env, code) is ever sent to Vercel.
+*
+!docs
+!docs/**
+!vercel.json

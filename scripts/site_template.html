@@ -110,7 +110,7 @@ footer a { color:#fff; } footer p { max-width:46rem; }
 <header class="top"><div class="wrap">
   <a class="brand" href="#top"><img src="favicon.svg" alt="" width="26" height="26">Sahayak <span lang="mr">सहायक</span></a>
   <nav class="menu" aria-label="Main">
-    <a href="#how">How it works</a><a href="#screens">Screens</a><a href="#schemes" class="keep">Schemes</a><a href="#run">Run it</a>
+    <a href="#how">How it works</a><a href="#screens">Screens</a><a href="#schemes">Schemes</a><a href="#run">Run it</a><a href="demo/" class="keep">Try it</a>
     <a href="https://github.com/naman616/sahayak" class="keep">GitHub</a>
   </nav>
 </div></header>
@@ -122,7 +122,8 @@ footer a { color:#fff; } footer p { max-width:46rem; }
     <p class="mr" lang="mr">तुम्हाला मिळू शकणाऱ्या सरकारी योजना शोधा.</p>
     <p class="lede">Many families never hear about the schemes meant for them. Sahayak asks a few short questions on a phone, in Marathi, Hindi or English, shows the schemes a person may qualify for, best first, checks their papers, prepares the application and tells them exactly where to go.</p>
     <div class="cta">
-      <a class="btn go" href="#schemes">Browse the {{TOTAL}} schemes</a>
+      <a class="btn go" href="demo/">Try the questions</a>
+      <a class="btn" href="#schemes">Browse the {{TOTAL}} schemes</a>
       <a class="btn" href="#run">Run it yourself</a>
       <a class="btn" href="https://github.com/naman616/sahayak">Source code</a>
     </div>
@@ -240,7 +241,7 @@ footer a { color:#fff; } footer p { max-width:46rem; }
 
 <section id="run" class="alt"><div class="wrap run">
   <h2>Run it yourself</h2>
-  <p class="sub">GitHub Pages can only show this page. The app itself is a Python program that you run on your own computer, for example a helper's computer at a Common Service Centre.</p>
+  <p class="sub">You can <a href="demo/">try the questions and see your schemes right in your browser</a>. That demo runs the app's real rules engine inside the page and saves nothing. The full app, which also reads papers, fills application forms and tracks the result, is a Python program that you run on your own computer, for example a helper's computer at a Common Service Centre.</p>
 <pre><code>git clone https://github.com/naman616/sahayak.git
 cd sahayak
 python run.py</code></pre>
@@ -252,6 +253,7 @@ python run.py</code></pre>
 <section><div class="wrap">
   <h2>Honest limits</h2>
   <ul class="limits">
+    <li>The browser demo covers the questions, the matching and where to go. It does not read papers, fill forms or track applications.</li>
     <li>Scheme names, benefits and form labels are in English for now. The questions and menus are in Marathi, Hindi and English.</li>
     <li>It reads typed text files and text PDFs. Photos and scans cannot be read yet.</li>
     <li>The browser that fills a form opens on the computer that runs the app, not on the phone.</li>

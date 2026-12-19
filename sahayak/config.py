@@ -3,10 +3,14 @@ import os
 from datetime import date
 from pathlib import Path
 
-from dotenv import load_dotenv
+try:
+    from dotenv import load_dotenv
+except ImportError:          # the in-browser demo has no python-dotenv and no .env
+    load_dotenv = None
 
 ROOT = Path(__file__).resolve().parent.parent
-load_dotenv(ROOT / ".env")
+if load_dotenv:
+    load_dotenv(ROOT / ".env")
 
 DATA_DIR = Path(os.getenv("DATA_DIR", ROOT / "data"))
 DB_PATH = DATA_DIR / "sahayak.db"

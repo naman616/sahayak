@@ -3,8 +3,21 @@ import json
 import re
 from datetime import date
 
-from . import config, db
+import copy
+import os
+
+from . import config
 from .schemes_seed import SCHEMES
+
+
+class _LazyDb:
+    def __getattr__(self, name):
+        from . import db as real
+        return getattr(real, name)
+
+
+db = _LazyDb()
+STATIC = os.environ.get("SAHAYAK_STATIC") == "1"   # the in-browser demo: no database, the built-in schemes are used as they are
 
 REQUIRED_KEYS = {"id", "name", "rules", "source_url", "verified", "level", "group"}
 OPS = {"eq", "ne", "in", "not_in", "gte", "lte", "gt", "lt", "between"}
@@ -85,10 +98,14 @@ def save(s: dict, new_version=True, user="system") -> int:
 
 
 def all_active() -> list[dict]:
+    if STATIC:
+        return sorted((copy.deepcopy(s) for s in SCHEMES), key=lambda s: s["id"])
     return [json.loads(r["data"]) for r in db.q("select data from schemes where active=1 order by id")]
 
 
 def get(scheme_id: str) -> dict | None:
+    if STATIC:
+        return next((copy.deepcopy(s) for s in SCHEMES if s["id"] == scheme_id), None)
     r = db.q("select data from schemes where id=? and active=1", (scheme_id,))
     return json.loads(r[0]["data"]) if r else None
 

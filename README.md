@@ -7,8 +7,12 @@
 
 Sahayak is a free, open-source helper for people who do not know which government schemes they can get. It was built first for rural families in Maharashtra, with a phone in mind: it asks a few short questions in **Marathi, Hindi or English**, shows the schemes the person may qualify for (best first, with the exact reason and the official source), checks their papers, prepares the application for review, and says what to carry and which office to visit, with a map link for their taluka or for where they are.
 
-> **Project site and scheme directory:** https://naman616.github.io/sahayak/
-> The site is static (GitHub Pages cannot run Python). It explains the project and lets you search all 44 schemes. The app itself runs on your own computer: see [Run it](#run-it).
+> **Try it now, nothing to install:** https://naman616.github.io/sahayak/demo/ (also on https://sahayak-sand.vercel.app/demo/)
+> The demo runs the app's real rules engine inside your browser and saves nothing. It covers the questions, the matching and where to go.
+>
+> **Project site and scheme directory:** https://naman616.github.io/sahayak/ (also on https://sahayak-sand.vercel.app/). It explains the project and lets you search all 44 schemes.
+>
+> The full app, which also reads papers, fills application forms and tracks the result, runs on your own computer: see [Run it](#run-it).
 
 <p>
 <img src="docs/img/1-start.jpg" width="19%" alt="Opening screen in Marathi">
@@ -31,7 +35,7 @@ Sahayak is a free, open-source helper for people who do not know which governmen
 7. [Configuration](#configuration)
 8. [Tests](#tests)
 9. [Project layout](#project-layout)
-10. [The project site and GitHub Pages](#the-project-site-and-github-pages)
+10. [The project site, the browser demo and hosting](#the-project-site-the-browser-demo-and-hosting)
 11. [Adding or fixing a scheme](#adding-or-fixing-a-scheme)
 12. [Limits, assumptions and what is next](#limits-assumptions-and-what-is-next)
 13. [License and disclaimer](#license-and-disclaimer)
@@ -235,7 +239,7 @@ More than 170 automated tests, in `tests/`:
 - **The agent**: step and cost caps, audit log, guardrails, tools refusing another user's application.
 - **The web app**: consent gate, CSRF, one question per screen in three languages, the Back button, changing answers, uploads, applications, admin PIN lock-out, delete-all, one person never seeing another's data, escaped output.
 - **A full form fill** against the practice portal with a stand-in human, including rejection and a complaint draft.
-- **The project site** is up to date with the scheme data.
+- **The project site and the browser demo** are up to date with the scheme data and the engine. The demo is opened in a real browser and compared with the app.
 
 ## Project layout
 
@@ -261,27 +265,40 @@ web/                the phone-first web app (Flask, templates, CSS, JS)
 portal/             the local practice government portal
 sample_docs/        made-up papers for trying the app
 tests/              the test suite
-scripts/            build_site.py and the site template
-docs/               the project site (generated; served by GitHub Pages)
+scripts/            build_site.py, the site template and the demo source (scripts/demo/)
+docs/               the project site and browser demo (generated; served by GitHub Pages and Vercel)
 research/           the sources behind the latest re-check
 PLAN.md             design plan
 ASSUMPTIONS.md      everything assumed or unconfirmed
 ```
 
-## The project site and GitHub Pages
+## The project site, the browser demo and hosting
 
-The site at https://naman616.github.io/sahayak/ is served by GitHub Pages from the `docs/` folder of the `main` branch. Pages serves static files only, so the site shows the project and the scheme directory; it does not run the app.
+The site is static files in `docs/`. It is served by **GitHub Pages** (https://naman616.github.io/sahayak/) and **Vercel** (https://sahayak-sand.vercel.app/). Neither can run the Python app, because the app keeps its data in a database and encrypted files and starts a browser to fill forms. So they host two things:
 
-`docs/` is **generated** from the same scheme data the app uses:
+1. **The project page and scheme directory** (`docs/index.html`, `docs/schemes.json`): what Sahayak is, how it works, screenshots, and all 44 schemes you can search.
+2. **A browser demo** (`docs/demo/`): the real questions, matching and where-to-go. It works like this:
+   - [Pyodide](https://pyodide.org) (Python compiled to WebAssembly, pinned to v0.29.5 and checked with an integrity hash) runs inside the page.
+   - A 56 KB bundle (`engine.zip`) holds the app's own engine files (`rules.py`, `matcher.py`, `interview.py`, `places.py` and the scheme data) plus a small glue module, `sahayak/demo.py`.
+   - With `SAHAYAK_STATIC=1` the engine uses the built-in schemes instead of the database, and the encryption library is only loaded when a paper is stored, so neither is needed in the browser.
+   - The page (`scripts/demo/`) draws the screens. Every decision, including the questions, the answer reading and the eligibility, comes from the same Python code as the app.
+   - Nothing is stored or sent: answers live in memory and vanish when you close the page. The only requests are to the site itself and the pinned Pyodide download (about 4 MB, first visit only).
+   - A test (`tests/test_demo_browser.py`) opens the demo in a real browser and checks it asks the same questions and finds the same schemes, in the same order, as the app, and that it contacts nothing else and stores nothing.
+
+`docs/` is **generated**, so it cannot drift from the app:
 
 ```bash
-python scripts/build_site.py           # rewrite docs/
+python scripts/build_site.py           # rewrite docs/ (site, schemes.json, demo, engine.zip)
 python scripts/build_site.py --check   # exit 1 if docs/ is out of date
 ```
 
-A test fails if `docs/` is out of date, so the public directory cannot drift from the app. `docs/schemes.json` has the same data in a machine-readable form.
+A test fails if `docs/` is out of date.
 
-To run the app for real users, run it on a computer or a server with a proper process manager. The app uses the `waitress` server, so there is no development-server warning, and `waitress-serve --call app:create_app` also works behind a reverse proxy. Add HTTPS and a login in front of it before exposing it beyond a network you trust.
+**Deploying the site**
+- *GitHub Pages:* Settings, Pages, deploy from branch `main`, folder `/docs`. It publishes whenever you push.
+- *Vercel:* `vercel.json` serves `docs/`, and `.vercelignore` makes sure only `docs/` and `vercel.json` are ever uploaded (never `.env`, `data/` or code). Run `vercel deploy --prod`.
+
+**Running the full app for real users.** Run it on a computer or a server with a proper process manager. The app uses the `waitress` server, so there is no development-server warning, and `waitress-serve --call app:create_app` also works behind a reverse proxy. Add HTTPS and a login in front of it before exposing it beyond a network you trust. It needs a persistent disk, so serverless hosts such as Vercel are not suitable for it.
 
 ## Adding or fixing a scheme
 

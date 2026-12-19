@@ -463,6 +463,25 @@ DERIVED = {  # answers that apply_answer fills in from another answer; changing 
 }
 
 
+_OLD_NAMES = {"Aurangabad", "Osmanabad", "Ahmednagar", "Mumbai"}   # renamed or split: the current names are in the list too
+
+
+def mh_district_choices() -> list[str]:
+    """The Maharashtra districts to offer as a list (current names only)."""
+    return sorted(d for d in MH_DISTRICTS if d not in _OLD_NAMES)
+
+
+def reopen(profile: dict, field: str) -> dict:
+    """The profile with one answer taken back, plus everything that was derived from it, so it is asked again properly."""
+    p = dict(profile)
+    p.pop(field, None)
+    for m in GROUPS.get(field, []):   # a group question reopens its members too
+        p.pop(m, None)
+    for derived in DERIVED.get(field, []):   # e.g. "no farmland" had set land to 0 hectares
+        p.pop(derived, None)
+    return p
+
+
 def _grouped(f: str, profile: dict) -> str:
     """Ask the group question instead of f while two or more of its group are still open; ask about a daughter under 10 before
     asking when she was born."""
