@@ -1,0 +1,7 @@
+Document Type: Bank Passbook
+Name: Ramesh Shankar Patil
+Account No: 912345678901
+IFSC: SBIN0001234
+Branch: Loni Kalbhor
+Address: At Post Loni Kalbhor, Tal. Haveli, Dist. Pune, Maharashtra 412201
+(SAMPLE document made for testing.)

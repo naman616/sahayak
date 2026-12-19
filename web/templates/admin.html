@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Admin</h1>
+{% if not authed %}
+  <form method="post" action="{{ url_for('admin') }}">{{ csrf() }}
+    <label for="pin">PIN (ADMIN_PIN in .env)</label>
+    <input id="pin" type="password" name="pin" autocomplete="off" style="width:100%;font:inherit;font-size:1.1rem;padding:.75rem;min-height:3.5rem;border:2px solid var(--ink);border-radius:12px">
+    <button class="big go">Open</button>
+  </form>
+{% else %}
+  <form method="post" action="{{ url_for('admin_logout') }}">{{ csrf() }}<button class="btn quiet inline">Close admin</button></form>
+  <h2>Schemes</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:.85rem">
+    <tr style="text-align:left"><th>Name</th><th>Verified</th><th>v</th></tr>
+    {% for s in all_s %}
+      <tr style="border-top:1px solid var(--line)"><td><a href="{{ url_for('admin', sid=s['id']) }}">{{ s['name'] }}</a></td><td>{{ s['last_verified'] if s['verified'] else 'NO' }}</td><td>{{ s['rules_version'] }}</td></tr>
+    {% endfor %}
+  </table>
+  {% if base %}
+    <h2>{{ base['name'] }}</h2>
+    <form method="post" action="{{ url_for('admin_save') }}">{{ csrf() }}<input type="hidden" name="sid" value="{{ sid }}">
+      <label for="json">Scheme JSON. Rules are data: edit and save a new version.</label>
+      <textarea id="json" name="json" spellcheck="false" style="font-family:monospace;font-size:.8rem;min-height:24rem">{{ text }}</textarea>
+      <button class="big go">Save as new version</button>
+    </form>
+    <form method="post" action="{{ url_for('admin_verify') }}">{{ csrf() }}<input type="hidden" name="sid" value="{{ sid }}">
+      <label for="url">Official source URL used to re-verify</label>
+      <input id="url" type="text" name="url" value="{{ base['source_url'] }}">
+      <button class="big">Mark re-verified today</button>
+    </form>
+    <p class="small">Versions: {{ history|map(attribute='version')|join(', ') }}</p>
+  {% endif %}
+  <h2>Audit log (latest 60, masked)</h2>
+  <ul class="chk small">{% for a in audit %}<li>{{ a['ts'] }} user {{ a['user_id'] }} {{ a['actor'] }} <strong>{{ a['event'] }}</strong> {{ a['detail'] }}</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

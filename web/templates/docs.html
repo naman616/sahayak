@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ L("Your papers", "तुमची कागदपत्रे", "आपके दस्तावेज़") }}</h1>
+<p>{{ L("Upload a paper so we can check the name, date of birth, address and dates. Files are stored encrypted. We can read text files and text PDFs; photos and scans cannot be read yet.",
+   "कागदपत्र अपलोड करा, म्हणजे आम्ही नाव, जन्मतारीख, पत्ता आणि तारखा तपासू. फाइल्स एन्क्रिप्ट करून ठेवतो. मजकूर फाइल आणि मजकूर PDF वाचता येतात; फोटो आणि स्कॅन अजून वाचता येत नाहीत.",
+   "दस्तावेज़ अपलोड करें ताकि हम नाम, जन्मतिथि, पता और तिथियाँ जाँच सकें। फ़ाइलें एन्क्रिप्ट करके रखी जाती हैं। टेक्स्ट फ़ाइल और टेक्स्ट PDF पढ़ी जा सकती हैं; फोटो और स्कैन अभी नहीं।") }}</p>
+
+<form method="post" action="{{ url_for('docs_upload') }}" enctype="multipart/form-data">{{ csrf() }}
+  <label for="files">{{ L("Choose files", "फाइल्स निवडा", "फ़ाइलें चुनें") }}</label>
+  <input id="files" type="file" name="files" multiple accept=".txt,.pdf,.md">
+  <label for="kind">{{ L("Type of paper", "कागदपत्राचा प्रकार", "दस्तावेज़ का प्रकार") }}</label>
+  <select id="kind" name="kind">
+    <option value="auto">{{ L("Find out automatically", "आपोआप ओळखा", "अपने आप पहचानें") }}</option>
+    {% for k in kinds %}<option value="{{ k }}">{{ doclabel(k) }}</option>{% endfor %}
+  </select>
+  <button class="big go">{{ L("Add", "जोडा", "जोड़ें") }}</button>
+</form>
+
+<details>
+  <summary>{{ L("Try with made-up sample papers", "नमुना (काल्पनिक) कागदपत्रांनी करून पहा", "नमूना (काल्पनिक) दस्तावेज़ों से आज़माएँ") }}</summary>
+  {% for s in samples %}
+    <form method="post" action="{{ url_for('docs_sample') }}">{{ csrf() }}<input type="hidden" name="folder" value="{{ s }}">
+      <button class="big quiet">{{ s.replace('_', ' ') }}</button></form>
+  {% endfor %}
+</details>
+
+<h2>{{ L("Uploaded", "अपलोड केलेले", "अपलोड किए गए") }}</h2>
+{% for d in mine %}
+  <details>
+    <summary>{{ doclabel(d['doc_type']) }}: {{ d['filename'] }}</summary>
+    <dl class="kv">{% for k, v in d['fields'].items() %}<dt class="small muted">{{ k.replace('_', ' ') }}</dt><dd style="margin:0 0 .4rem">{{ v }}</dd>{% endfor %}</dl>
+    {% if d['suspicious'] %}<p class="alert warn">{{ L("This file has text that tries to instruct software. It was ignored.", "या फाइलमध्ये सॉफ्टवेअरला सूचना देणारा मजकूर आहे. तो दुर्लक्षित केला.", "इस फ़ाइल में सॉफ़्टवेयर को निर्देश देने वाला पाठ है। उसे अनदेखा किया।") }}</p>{% endif %}
+    <form method="post" action="{{ url_for('docs_remove', doc_id=d['id']) }}">{{ csrf() }}<button class="big danger">{{ L("Remove", "काढून टाका", "हटाएँ") }}</button></form>
+  </details>
+{% else %}
+  <p class="muted">{{ L("Nothing uploaded yet.", "अजून काही अपलोड केलेले नाही.", "अभी कुछ अपलोड नहीं किया।") }}</p>
+{% endfor %}
+
+{% if has_elig %}
+  <h2>{{ L("Problems found", "आढळलेल्या अडचणी", "मिली समस्याएँ") }}</h2>
+  {% for p in problems %}
+    <p class="alert {{ 'bad' if p['severity'] in ('error', 'missing') else 'warn' }}"><strong>{{ {'missing': L('Missing', 'नाही', 'नहीं है'), 'error': L('Problem', 'अडचण', 'समस्या'), 'warning': L('Check', 'तपासा', 'जाँचें')}[p['severity']] }}:</strong> {{ p['message'] }}
+      {% if p['fix'] %}<br><span class="muted">{{ p['fix'] }}</span>{% endif %}</p>
+  {% else %}
+    <p class="alert ok">{{ L("No problems found in the papers you uploaded.", "तुम्ही अपलोड केलेल्या कागदपत्रांत अडचण आढळली नाही.", "अपलोड किए दस्तावेज़ों में कोई समस्या नहीं मिली।") }}</p>
+  {% endfor %}
+
+  <h2>{{ L("Checklist", "यादी", "सूची") }}</h2>
+  <ul class="chk">
+    {% for c in checklist %}<li>{{ '✓' if c['have'] else '☐' }} <strong>{{ c['label'] }}</strong><br><span class="small muted">{{ L("For", "यासाठी", "इनके लिए") }}: {{ c['needed_for']|join(', ') }}</span></li>{% endfor %}
+  </ul>
+  {% if plan %}
+    <h2>{{ L("Get these first, in this order", "आधी हे मिळवा, या क्रमाने", "पहले ये लें, इस क्रम में") }}</h2>
+    <ol class="steps">
+      {% for s in plan %}<li><strong>{{ s['label'] }}</strong>{% if s['do_first'] %}<br><span class="muted">{{ L("First get:", "आधी मिळवा:", "पहले लें:") }} {{ s['do_first']|join(', ') }}</span>{% endif %}<br>{{ s['how'] }}</li>{% endfor %}
+    </ol>
+  {% endif %}
+{% else %}
+  <p class="muted">{{ L("Finish the questions to see which papers you need.", "कोणती कागदपत्रे हवीत ते पाहण्यासाठी प्रश्न पूर्ण करा.", "कौन से दस्तावेज़ चाहिए यह देखने के लिए सवाल पूरे करें।") }}</p>
+{% endif %}
+{% endblock %}

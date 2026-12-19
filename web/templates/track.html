@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ L("Application status", "अर्जाची स्थिती", "आवेदन की स्थिति") }}</h1>
+{% if due %}
+  <div class="alert warn"><strong>{{ L("Reminders due", "आठवणी", "अनुस्मारक") }}</strong>
+    {% for d in due %}<br>{{ d['due_date'] }}: {{ d['note'] }}{% endfor %}</div>
+{% endif %}
+
+{% for it in items %}
+  {% set a = it.a %}
+  <section class="office" aria-labelledby="t{{ a['id'] }}">
+    <h2 id="t{{ a['id'] }}" style="margin-top:0">{{ it.name }}</h2>
+    <p><span class="chip">{{ SN(a['status']) }}</span></p>
+    <p><strong>{{ L("Reference number:", "संदर्भ क्रमांक:", "संदर्भ संख्या:") }}</strong> {{ a['reference_no'] or L('not submitted yet', 'अजून सादर केलेला नाही', 'अभी जमा नहीं') }}</p>
+    <p><strong>{{ L("Next step:", "पुढची पायरी:", "अगला कदम:") }}</strong> {{ a['next_action'] }}</p>
+    <ul class="chk">
+      {% for e in it.events %}<li class="small"><span class="muted">{{ e['ts'][:10] }}</span> {{ SN(e['status']) }} {{ e['note'] }}</li>{% endfor %}
+    </ul>
+
+    {% if it.info['state'] in ('rejected', 'stuck') %}
+      <p class="alert bad">{{ it.info['why'] }}</p>
+      <ul>{% for s in it.info['steps'] %}<li>{{ s }}</li>{% endfor %}</ul>
+      {% if not it.grievance %}
+        <a class="btn" href="{{ url_for('track', g=a['id']) }}">{{ L("Write a complaint letter for me", "माझ्यासाठी तक्रार पत्र लिहा", "मेरे लिए शिकायत पत्र लिखें") }}</a>
+      {% endif %}
+    {% endif %}
+    {% if it.grievance %}
+      <p>{{ it.grievance['how'] }}</p>
+      <pre class="draft">{{ it.grievance['text'] }}</pre>
+      <p class="small muted">{{ L("Read it, change what is wrong, and send it yourself.", "वाचा, चुकले ते बदला आणि स्वतः पाठवा.", "पढ़ें, जो गलत हो बदलें और खुद भेजें।") }}</p>
+    {% endif %}
+
+    {% if a['reference_no'] %}
+      <form method="post" action="{{ url_for('track_check', app_id=a['id']) }}">{{ csrf() }}<button class="big">{{ L("Check status now", "आता स्थिती तपासा", "अभी स्थिति जाँचें") }}</button></form>
+      <form method="post" action="{{ url_for('track_status', app_id=a['id']) }}">{{ csrf() }}
+        <label for="s{{ a['id'] }}">{{ L("The office told me the status is", "कार्यालयाने मला स्थिती अशी सांगितली", "कार्यालय ने मुझे स्थिति यह बताई") }}</label>
+        <select id="s{{ a['id'] }}" name="status">
+          {% for k in ['under_review', 'query_raised', 'approved', 'rejected'] %}<option value="{{ k }}">{{ SN(k) }}</option>{% endfor %}
+        </select>
+        <button class="big quiet">{{ L("Save", "जतन करा", "सहेजें") }}</button>
+      </form>
+    {% endif %}
+
+    {% if it.follow %}
+      <h3>{{ L("Reminders", "आठवणी", "अनुस्मारक") }}</h3>
+      {% for f in it.follow %}
+        <form method="post" action="{{ url_for('track_followup', fid=f['id']) }}">{{ csrf() }}
+          <p style="margin:.2rem 0"><strong>{{ f['due_date'] }}</strong>: {{ f['note'] }}</p>
+          <button class="btn quiet inline">{{ L("Done", "झाले", "हो गया") }}</button>
+        </form>
+      {% endfor %}
+    {% endif %}
+  </section>
+{% else %}
+  <p>{{ L("No applications yet. After you submit one on the portal, it shows here.", "अजून अर्ज नाहीत. पोर्टलवर अर्ज सादर केल्यावर तो इथे दिसेल.", "अभी कोई आवेदन नहीं। पोर्टल पर जमा करने के बाद यहाँ दिखेगा।") }}</p>
+  <a class="btn go" href="{{ url_for('schemes_page') }}">{{ L("See schemes", "योजना पहा", "योजनाएँ देखें") }}</a>
+{% endfor %}
+
+<p class="small muted">{{ L("Practice portal: ", "सराव पोर्टल: ", "अभ्यास पोर्टल: ") }}{{ portal }}/officer</p>
+<p><a href="{{ url_for('delete') }}">{{ L("Delete all my data", "माझा सर्व डेटा हटवा", "मेरा सारा डेटा हटाएँ") }}</a></p>
+{% endblock %}

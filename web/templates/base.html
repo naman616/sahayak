@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17684a">
+<title>{{ title or L("Sahayak: help with government schemes", "सहायक: सरकारी योजनांसाठी मदत", "सहायक: सरकारी योजनाओं में मदद") }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<a class="skip" href="#main">{{ L("Skip to content", "मजकुराकडे जा", "सामग्री पर जाएँ") }}</a>
+<header class="top">
+  <a class="brand" href="{{ url_for('home') }}">{{ L("Sahayak", "सहायक") }}</a>
+  <form class="langs" method="post" action="{{ url_for('set_lang') }}" aria-label="{{ L('Language', 'भाषा', 'भाषा') }}">
+    {{ csrf() }}<input type="hidden" name="next" value="{{ request.path }}">
+    {% for code, name in langs %}<button name="code" value="{{ code }}" class="{{ 'on' if code == lang }}" {% if code == lang %}aria-current="true"{% endif %}>{{ name }}</button>{% endfor %}
+  </form>
+</header>
+<main id="main">
+  {% for m in get_flashed_messages() %}
+    <p class="alert {{ m[0] }}" role="status">{{ m[1] if lang == 'en' else (m[2] if lang == 'mr' else m[3]) }}</p>
+  {% endfor %}
+  {% block body %}{% endblock %}
+</main>
+{% if active %}
+<nav class="tabs" aria-label="{{ L('Main menu', 'मुख्य मेनू', 'मुख्य मेनू') }}">
+  {% for key, en, mr, hi, icon in nav %}
+    <a href="{{ url_for({'ask': 'ask', 'schemes': 'schemes_page', 'docs': 'docs', 'apply': 'apply_list', 'track': 'track'}[key]) }}" {% if key == active %}aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">{{ icon|safe }}</svg>{{ L(en, mr, hi) }}
+    </a>
+  {% endfor %}
+</nav>
+{% endif %}
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

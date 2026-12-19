@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ L("Delete all my data", "माझा सर्व डेटा हटवा", "मेरा सारा डेटा हटाएँ") }}</h1>
+<p class="alert bad">{{ L("This erases your answers, documents, applications and reminders from this computer. It cannot be undone.",
+   "यामुळे तुमची उत्तरे, कागदपत्रे, अर्ज आणि आठवणी या संगणकावरून पुसल्या जातात. हे परत करता येत नाही.",
+   "इससे आपके जवाब, दस्तावेज़, आवेदन और अनुस्मारक इस कंप्यूटर से मिट जाते हैं। इसे वापस नहीं किया जा सकता।") }}</p>
+<form method="post" action="{{ url_for('delete') }}">{{ csrf() }}
+  <button class="big danger" name="sure" value="1">{{ L("Yes, delete everything", "होय, सर्व हटवा", "हाँ, सब हटाएँ") }}</button>
+</form>
+<a class="btn go" href="{{ url_for('home') }}">{{ L("No, go back", "नाही, मागे जा", "नहीं, वापस जाएँ") }}</a>
+{% endblock %}

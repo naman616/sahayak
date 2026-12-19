@@ -1,0 +1,5 @@
+Document Type: Ration Card
+Name: Ramesh Shankar Patil
+Card type: Orange
+Address: At Post Loni Kalbhor, Tal. Haveli, Dist. Pune, Maharashtra 412201
+(SAMPLE document made for testing.)

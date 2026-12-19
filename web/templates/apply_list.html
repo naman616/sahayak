@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ L("Your applications", "तुमचे अर्ज", "आपके आवेदन") }}</h1>
+{% for d in drafts %}
+  <a class="card eligible" href="{{ url_for('apply_form', app_id=d['id']) }}"><strong>{{ d['name'] }}</strong><span class="chip">{{ SN(d['status']) }}</span></a>
+{% endfor %}
+{% if elig %}
+  <h2>{{ L("Start a new one", "नवीन सुरू करा", "नया शुरू करें") }}</h2>
+  {% for r in elig %}
+    <form method="post" action="{{ url_for('apply_new', sid=r['scheme_id']) }}">{{ csrf() }}<button class="big">{{ r['name'] }}</button></form>
+  {% endfor %}
+{% elif not drafts %}
+  <p>{{ L("Answer the questions first. Then you can prepare an application here.", "आधी प्रश्नांची उत्तरे द्या. मग इथे अर्ज तयार करता येईल.", "पहले सवालों के जवाब दें। फिर यहाँ आवेदन तैयार कर सकते हैं।") }}</p>
+  <a class="btn go" href="{{ url_for('ask') }}">{{ L("Go to questions", "प्रश्नांकडे जा", "सवालों पर जाएँ") }}</a>
+{% endif %}
+{% endblock %}

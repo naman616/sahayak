@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="{{ url_for('schemes_page') }}">{{ L("Back to schemes", "योजनांकडे परत", "योजनाओं पर वापस") }}</a></p>
+<h1>{{ r['name'] }}</h1>
+<p><span class="chip">{{ SL(r['status']) }}</span> <span class="muted small">{{ r['level'] }}</span></p>
+
+{% if r['status'] == 'eligible' %}
+  <p class="alert ok">{{ L("You may qualify for this scheme.", "तुम्ही या योजनेसाठी पात्र असू शकता.", "आप इस योजना के पात्र हो सकते हैं।") }}</p>
+{% elif r['status'] == 'unverified' %}
+  <p class="alert warn">{{ L("We could not check this scheme's rules against an official source, so we cannot say if you qualify. Ask at the office below.",
+     "या योजनेचे नियम अधिकृत स्रोताशी तपासता आले नाहीत, म्हणून तुम्ही पात्र आहात का ते सांगता येत नाही. खालील कार्यालयात विचारा.",
+     "इस योजना के नियम आधिकारिक स्रोत से जाँचे नहीं जा सके, इसलिए पात्रता नहीं बता सकते। नीचे दिए कार्यालय में पूछें।") }}</p>
+{% elif r['status'] == 'not_eligible' %}
+  <p class="alert bad">{{ L("You do not meet a rule of this scheme (marked below).", "तुम्ही या योजनेचा एक नियम पूर्ण करत नाही (खाली खूण केले आहे).", "आप इस योजना का एक नियम पूरा नहीं करते (नीचे चिह्नित)।") }}</p>
+{% endif %}
+
+<h2>{{ L("What you get", "काय मिळते", "क्या मिलता है") }}</h2>
+<p>{{ r['benefit']['text'] }}</p>
+<p>{{ r['summary'] }}</p>
+
+<h2>{{ L("Why", "कारण", "कारण") }}</h2>
+<p>{{ r['reason'] }}</p>
+<ul class="rules">
+  {% for x in r['rules'] %}
+    <li class="{{ x['result'] }}"><b aria-hidden="true">{{ {'pass': '✓', 'fail': '✗', 'unknown': '?'}[x['result']] }}</b>
+      <span><span class="small muted">{{ {'pass': L('Yes', 'होय', 'हाँ'), 'fail': L('No', 'नाही', 'नहीं'), 'unknown': L('Not known yet', 'अजून माहीत नाही', 'अभी पता नहीं')}[x['result']] }}:</span>
+      {{ x['text'] }}{% if x['kind'] == 'advisory' %} <span class="small muted">({{ L("for your information", "माहितीसाठी", "जानकारी के लिए") }})</span>{% endif %}</span></li>
+  {% endfor %}
+</ul>
+
+{% if r['status'] in ('eligible', 'need_more_info', 'unverified') %}
+  <h2>{{ L("Where to go and what to do", "कुठे जायचे आणि काय करायचे", "कहाँ जाना है और क्या करना है") }}
+    {% if r['apply']['mode'] == 'offline' %}<span class="chip">{{ L("Not online", "ऑनलाइन नाही", "ऑनलाइन नहीं") }}</span>{% endif %}</h2>
+  <p class="muted">{{ r['apply']['note'] }}</p>
+  <p class="small muted">{{ L("Your place: ", "तुमचे ठिकाण: ", "आपका स्थान: ") }}{{ where or L("not given. Use the 'Near me' links.", "दिलेले नाही. 'माझ्या जवळ' दुवे वापरा.", "दिया नहीं। 'मेरे पास' लिंक उपयोग करें।") }}</p>
+  <ol class="steps">{% for s in steps %}<li>{{ s }}</li>{% endfor %}</ol>
+  {% for o in offices %}
+    <div class="office">
+      <strong>{{ o.name }}</strong><br><span class="muted">{{ o.what }}</span><br>
+      <a class="btn quiet" href="{{ o.map }}" target="_blank" rel="noopener">{{ L("Find on map", "नकाशावर पहा", "नक्शे पर देखें") }}</a>
+      <a class="btn quiet" href="{{ o.near_me }}" target="_blank" rel="noopener">{{ L("Near me", "माझ्या जवळ", "मेरे पास") }}</a>
+    </div>
+  {% endfor %}
+  <p class="small muted">{{ L("Map results are not official. Check the address and opening hours before you go.", "नकाशावरील निकाल अधिकृत नसतात. जाण्यापूर्वी पत्ता आणि वेळ तपासा.", "नक्शे के नतीजे आधिकारिक नहीं होते। जाने से पहले पता और समय जाँचें।") }}</p>
+{% endif %}
+
+<h2>{{ L("Papers to carry", "सोबत न्यायची कागदपत्रे", "साथ ले जाने के दस्तावेज़") }}</h2>
+<ul class="chk">
+  {% for d in r['docs_required'] %}<li>{{ '✓' if d not in docs_missing else '☐' }} {{ doclabel(d) }}{% if d in docs_missing %} <span class="small muted">{{ L("(you do not have this yet)", "(अजून तुमच्याकडे नाही)", "(अभी आपके पास नहीं)") }}</span>{% endif %}</li>{% endfor %}
+</ul>
+<p><a href="{{ url_for('docs') }}">{{ L("Upload your papers and check them", "तुमची कागदपत्रे अपलोड करून तपासा", "अपने दस्तावेज़ अपलोड करके जाँचें") }}</a></p>
+
+{% if r['status'] == 'eligible' and applied %}
+  <p class="alert ok">{{ L("You already started an application for this scheme.", "या योजनेचा अर्ज तुम्ही आधीच सुरू केला आहे.", "इस योजना का आवेदन आप पहले ही शुरू कर चुके हैं।") }}
+    <a href="{{ url_for('apply_list') }}">{{ L("Open it", "उघडा", "खोलें") }}</a></p>
+{% elif r['status'] == 'eligible' %}
+  <form method="post" action="{{ url_for('apply_new', sid=r['scheme_id']) }}">{{ csrf() }}
+    <button class="big go">{{ L("Prepare my application", "माझा अर्ज तयार करा", "मेरा आवेदन तैयार करें") }}</button>
+  </form>
+{% endif %}
+<a class="btn quiet" href="{{ r['apply']['url'] }}" target="_blank" rel="noopener">{{ L("Official page", "अधिकृत पान", "आधिकारिक पृष्ठ") }}</a>
+
+<details>
+  <summary>{{ L("How we checked this", "आम्ही हे कसे तपासले", "हमने यह कैसे जाँचा") }}</summary>
+  <p><strong>{{ L("Last checked:", "शेवटची तपासणी:", "अंतिम जाँच:") }}</strong> {{ r['last_verified'] or L('not checked', 'तपासलेले नाही', 'जाँचा नहीं') }}</p>
+  <p><strong>{{ L("Deadline:", "शेवटची तारीख:", "अंतिम तिथि:") }}</strong> {{ r['deadline']['text'] }}</p>
+  {% if r['verification_note'] %}<p>{{ r['verification_note'] }}</p>{% endif %}
+  <p class="src">{{ r['source_url'] }}</p>
+</details>
+{% endblock %}

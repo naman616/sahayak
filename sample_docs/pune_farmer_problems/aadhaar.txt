@@ -1,0 +1,7 @@
+Document Type: Aadhaar Card
+Name: Ramesh Shankar Patil
+Date of Birth: 12/06/1990
+Gender: Male
+Aadhaar No: 4999 1234 5678
+Address: At Post Loni Kalbhor, Tal. Haveli, Dist. Pune, Maharashtra 412201
+(SAMPLE document made for testing. Not a real Aadhaar.)

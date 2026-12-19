@@ -1,0 +1,7 @@
+Document Type: Income Certificate
+Name: Ramesh Shankar Patil
+Annual Income: Rs. 90,000
+Issued on: 05/09/2026
+Valid till: 04/09/2027
+Address: At Post Loni Kalbhor, Tal. Haveli, Dist. Pune, Maharashtra 412201
+Issued by: Tahsildar, Haveli, Pune (SAMPLE document made for testing.)

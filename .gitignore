@@ -1,0 +1,20 @@
+# Secrets and private data: never publish
+.env
+data/
+data_test/
+*.key
+.flask_secret
+
+# Local scratch and tool caches
+research/*
+!research/verification_2026-12-18.md
+.pytest_cache/
+.impeccable/
+.claude/
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+venv/
+.DS_Store
+Thumbs.db

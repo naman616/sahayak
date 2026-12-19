@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block body %}
+{% if finished %}
+  <div class="progress" aria-hidden="true"><i style="transform: scaleX(1)"></i></div>
+  <h1>{{ L("You have answered all the questions.", "तुम्ही सर्व प्रश्नांची उत्तरे दिली आहेत.", "आपने सभी सवालों के जवाब दे दिए हैं।") }}</h1>
+  <p>{{ L("Your schemes are ready. If an answer was wrong, change it and the list updates.",
+          "तुमच्या योजना तयार आहेत. एखादे उत्तर चुकले असेल तर ते बदला, यादी बदलेल.",
+          "आपकी योजनाएँ तैयार हैं। कोई जवाब गलत हो तो बदलें, सूची बदल जाएगी।") }}</p>
+  <a class="btn go" href="{{ url_for('schemes_page') }}">{{ L("See my schemes", "माझ्या योजना पहा", "मेरी योजनाएँ देखें") }}</a>
+  <a class="btn" href="{{ url_for('answers') }}">{{ L("Change an answer", "एखादे उत्तर बदला", "कोई जवाब बदलें") }}</a>
+{% elif not field %}
+  <h1>{{ L("We need to stop here", "इथे थांबावे लागेल", "यहाँ रुकना होगा") }}</h1>
+  <p>{{ message }}</p>
+  <a class="btn go" href="{{ url_for('schemes_page') }}">{{ L("See my schemes", "माझ्या योजना पहा", "मेरी योजनाएँ देखें") }}</a>
+{% else %}
+  <div class="progress" aria-hidden="true"><i style="transform: scaleX({{ (pct / 100)|round(2) }})"></i></div>
+  <p class="step">{{ L("Question " ~ n, "प्रश्न " ~ n, "सवाल " ~ n) }}</p>
+
+  <h1 class="q {{ 'long' if long }}" id="q">{{ question }}</h1>
+  <button type="button" class="say" data-say="q" data-lang="{{ speech }}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+    {{ L("Read aloud", "वाचून दाखवा", "पढ़कर सुनाएँ") }}
+  </button>
+
+  {% if spec.type == 'bool' %}
+    <form method="post" action="{{ url_for('ask') }}">{{ csrf() }}<input type="hidden" name="field" value="{{ field }}">
+      <button class="big go" name="answer" value="{{ yes }}">{{ yes }}</button>
+      <button class="big" name="answer" value="{{ no }}">{{ no }}</button>
+    </form>
+
+  {% elif spec.type == 'choice' %}
+    <form method="post" action="{{ url_for('ask') }}">{{ csrf() }}<input type="hidden" name="field" value="{{ field }}">
+      {% for val, label in choices %}<button class="big" name="answer" value="{{ label }}">{{ label }}</button>{% endfor %}
+    </form>
+
+  {% elif field == 'state' %}
+    <form method="post" action="{{ url_for('ask') }}">{{ csrf() }}<input type="hidden" name="field" value="{{ field }}">
+      <button class="big go" name="answer" value="Maharashtra">{{ L("Maharashtra", "महाराष्ट्र", "महाराष्ट्र") }}</button>
+    </form>
+    <form method="post" action="{{ url_for('ask') }}" class="alt">{{ csrf() }}<input type="hidden" name="field" value="{{ field }}">
+      <label for="t">{{ L("Another state", "दुसरे राज्य", "दूसरा राज्य") }}</label>
+      <input id="t" type="text" name="text" required autocomplete="off">
+      <button class="big">{{ L("Continue", "पुढे", "आगे") }}</button>
+    </form>
+
+  {% elif districts %}
+    <form method="post" action="{{ url_for('ask') }}">{{ csrf() }}<input type="hidden" name="field" value="{{ field }}">
+      <label for="t">{{ L("Choose your district", "तुमचा जिल्हा निवडा", "अपना जिला चुनें") }}</label>
+      <select id="t" name="text" required>
+        <option value="">{{ L("Choose", "निवडा", "चुनें") }}</option>
+        {% for d in districts %}<option>{{ d }}</option>{% endfor %}
+      </select>
+      <button class="big go">{{ L("Continue", "पुढे", "आगे") }}</button>
+    </form>
+
+  {% else %}
+    <form method="post" action="{{ url_for('ask') }}">{{ csrf() }}<input type="hidden" name="field" value="{{ field }}">
+      <label for="t" class="muted">{{ L("Type your answer", "तुमचे उत्तर लिहा", "अपना उत्तर लिखें") }}</label>
+      <input id="t" type="text" name="text" required autocomplete="off" {% if spec.type == 'int' %}inputmode="numeric"{% endif %}
+             {% if spec.type == 'date' %}placeholder="DD/MM/YYYY"{% endif %}>
+      <button class="big go">{{ L("Continue", "पुढे", "आगे") }}</button>
+    </form>
+    {% if field == 'taluka' %}
+    <form method="post" action="{{ url_for('ask') }}">{{ csrf() }}<input type="hidden" name="field" value="{{ field }}">
+      <button class="big quiet" name="answer" value="skip">{{ L("I am not sure. Skip", "माहीत नाही. वगळा", "पता नहीं। छोड़ें") }}</button>
+    </form>
+    {% endif %}
+  {% endif %}
+
+  <div class="alt">
+    {% if can_see %}
+      <a class="btn quiet" href="{{ url_for('schemes_page') }}">{{ L("See my schemes now", "आता माझ्या योजना पहा", "अभी मेरी योजनाएँ देखें") }}</a>
+      <p class="muted small">{{ L("You can answer the rest later.", "उरलेले प्रश्न नंतर देता येतात.", "बाकी सवाल बाद में दे सकते हैं।") }}</p>
+    {% endif %}
+    <a href="{{ url_for('answers') }}">{{ L("My answers: change one", "माझी उत्तरे: एखादे बदला", "मेरे जवाब: कोई बदलें") }}</a>
+  </div>
+{% endif %}
+{% endblock %}

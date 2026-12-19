@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="{{ url_for('apply_list') }}">{{ L("Back", "मागे", "वापस") }}</a></p>
+<h1>{{ sc['name'] }}</h1>
+<p>{{ L("We filled every field from your papers and answers. Check each one. You can change anything except ID numbers.",
+   "तुमची कागदपत्रे आणि उत्तरांवरून आम्ही प्रत्येक रकाना भरला आहे. प्रत्येक तपासा. ओळख क्रमांक सोडून सर्व बदलता येते.",
+   "आपके दस्तावेज़ों और जवाबों से हमने हर खाना भरा है। हर एक जाँचें। पहचान नंबर छोड़कर सब बदल सकते हैं।") }}</p>
+
+{% if not editable %}
+  <p class="alert ok"><strong>{{ L("This application was sent.", "हा अर्ज पाठवला आहे.", "यह आवेदन भेजा जा चुका है।") }}</strong> <a href="{{ url_for('track') }}">{{ L("See its status", "स्थिती पहा", "स्थिति देखें") }}</a></p>
+{% endif %}
+{% if missing and editable %}
+  <p class="alert warn"><strong>{{ L("Still needed:", "अजून हवे:", "अभी चाहिए:") }}</strong> {% for k in missing %}{{ app['fields'][k]['label'] }}{{ ', ' if not loop.last }}{% endfor %}</p>
+{% endif %}
+
+<form method="post" action="{{ url_for('apply_save', app_id=app['id']) }}">{{ csrf() }}
+  {% for k, f in app['fields'].items() %}
+    <label for="f_{{ k }}">{{ f['label'] }}{% if f['required'] %} *{% endif %}</label>
+    {% if f.get('locked') %}
+      <input id="f_{{ k }}" type="text" value="{{ f['display'] }}" readonly>
+      <p class="fieldnote">{{ L("Hidden for your safety. Comes from your document.", "तुमच्या सुरक्षेसाठी लपवले आहे. कागदपत्रावरून घेतले.", "आपकी सुरक्षा के लिए छिपा है। दस्तावेज़ से लिया गया।") }}</p>
+    {% else %}
+      <input id="f_{{ k }}" type="text" name="f_{{ k }}" value="{{ f['value'] or '' }}" autocomplete="off" {% if not editable %}readonly{% endif %}>
+      <p class="fieldnote">{{ ST(f['source']) }}</p>
+    {% endif %}
+  {% endfor %}
+  {% if editable %}<button class="big">{{ L("Save my changes", "माझे बदल जतन करा", "मेरे बदलाव सहेजें") }}</button>{% endif %}
+</form>
+{% if editable %}<form method="post" action="{{ url_for('apply_refresh', app_id=app['id']) }}">{{ csrf() }}
+  <button class="big quiet">{{ L("Fill again from my papers", "माझ्या कागदपत्रांवरून पुन्हा भरा", "मेरे दस्तावेज़ों से फिर भरें") }}</button>
+</form>{% endif %}
+
+<h2>{{ L("What happens next", "पुढे काय होते", "आगे क्या होता है") }}</h2>
+<p>{{ L("A browser window opens on the practice portal and the form is filled. You log in, enter the OTP and captcha, check the form and press the final Submit yourself. We never type passwords, OTPs or captcha and we never submit.",
+   "सराव पोर्टलवर ब्राउझर उघडतो आणि फॉर्म भरला जातो. तुम्ही लॉगिन, OTP आणि कॅप्चा टाकता, फॉर्म तपासता आणि अंतिम 'सबमिट' स्वतः दाबता. आम्ही पासवर्ड, OTP, कॅप्चा कधीही टाकत नाही आणि सबमिट करत नाही.",
+   "अभ्यास पोर्टल पर ब्राउज़र खुलता है और फ़ॉर्म भरा जाता है। आप लॉगिन, OTP और कैप्चा डालते हैं, फ़ॉर्म जाँचते हैं और अंतिम 'सबमिट' खुद दबाते हैं। हम पासवर्ड, OTP, कैप्चा कभी नहीं डालते और सबमिट नहीं करते।") }}</p>
+<p class="small muted">{{ L("The browser opens on the computer where this app runs, for example a helper's computer at the CSC.", "ब्राउझर हे अ‍ॅप चालते त्या संगणकावर उघडतो, उदा. CSC मधील मदतनीसाचा संगणक.", "ब्राउज़र उसी कंप्यूटर पर खुलता है जहाँ यह ऐप चलता है, जैसे CSC पर सहायक का कंप्यूटर।") }}</p>
+
+{% if app['status'] == 'draft' %}
+  <form method="post" action="{{ url_for('apply_approve', app_id=app['id']) }}">{{ csrf() }}
+    <button class="big go" {% if missing %}disabled{% endif %}>{{ L("I checked everything. Approve", "मी सर्व तपासले. मंजूर करा", "मैंने सब जाँचा। मंज़ूर करें") }}</button>
+  </form>
+{% elif app['status'] == 'ready' %}
+  <form method="post" action="{{ url_for('apply_fill', app_id=app['id']) }}">{{ csrf() }}
+    <button class="big go">{{ L("Open the portal and fill the form", "पोर्टल उघडा आणि फॉर्म भरा", "पोर्टल खोलें और फ़ॉर्म भरें") }}</button>
+  </form>
+{% endif %}
+
+{% if job %}
+  <div class="alert" data-job-url="{{ url_for('apply_job', app_id=app['id']) }}" aria-live="polite"><span data-job-text>...</span></div>
+{% endif %}
+{% endblock %}

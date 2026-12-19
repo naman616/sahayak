@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ L(text[0], text[1], text[2]) }}</h1>
+<a class="btn go" href="{{ url_for('home') }}">{{ L("Go to the start", "सुरुवातीला जा", "शुरुआत पर जाएँ") }}</a>
+{% endblock %}

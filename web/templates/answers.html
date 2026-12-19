@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ L("My answers", "माझी उत्तरे", "मेरे जवाब") }}</h1>
+<p>{{ L("Wrong answer? Change it. The schemes list updates.", "उत्तर चुकले का? बदला. योजनांची यादी बदलेल.", "जवाब गलत है? बदलें। योजनाओं की सूची बदल जाएगी।") }}</p>
+{% for r in rows %}
+  <form method="post" action="{{ url_for('answer_change') }}" class="office">{{ csrf() }}
+    <p class="small muted" style="margin:0">{{ r.q }}</p>
+    <p style="margin:.2rem 0"><strong>{{ r.value }}</strong></p>
+    <button class="btn quiet" name="field" value="{{ r.field }}">{{ L("Change", "बदला", "बदलें") }}</button>
+  </form>
+{% else %}
+  <p>{{ L("No answers yet.", "अजून उत्तरे नाहीत.", "अभी कोई जवाब नहीं।") }}</p>
+{% endfor %}
+<a class="btn go" href="{{ url_for('ask') }}">{{ L("Back to questions", "प्रश्नांकडे परत", "सवालों पर वापस") }}</a>
+{% endblock %}

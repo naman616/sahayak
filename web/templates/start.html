@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ L("Find government schemes you can get", "तुम्हाला मिळू शकणाऱ्या सरकारी योजना शोधा", "आपको मिल सकने वाली सरकारी योजनाएँ खोजें") }}</h1>
+<p>{{ L("Answer a few short questions. We show the schemes you may qualify for, what to carry and where to go.",
+        "काही छोटे प्रश्न सांगा. तुम्ही कोणत्या योजनांसाठी पात्र असू शकता, सोबत काय घ्यायचे आणि कुठे जायचे ते आम्ही दाखवतो.",
+        "कुछ छोटे सवालों के जवाब दें। हम बताएँगे कि आप किन योजनाओं के पात्र हो सकते हैं, साथ क्या ले जाना है और कहाँ जाना है।") }}</p>
+<p><strong>{{ L("Applying is free. Never pay anyone to apply.", "अर्ज मोफत आहे. अर्जासाठी कोणालाही पैसे देऊ नका.", "आवेदन मुफ़्त है। आवेदन के लिए किसी को पैसे न दें।") }}</strong></p>
+
+<form method="post" action="{{ url_for('start') }}">
+  {{ csrf() }}
+  <h2>{{ L("Your information", "तुमची माहिती", "आपकी जानकारी") }}</h2>
+  <p>{{ consent }}</p>
+  <p class="muted">{{ L("We never ask for passwords, OTPs or captcha answers, and we never press the final Submit button for you. Aadhaar, PAN and bank numbers are hidden on screen. Documents are stored encrypted.",
+        "आम्ही पासवर्ड, OTP किंवा कॅप्चा कधीही मागत नाही आणि अंतिम 'सबमिट' कधीही दाबत नाही. आधार, पॅन आणि बँक क्रमांक स्क्रीनवर लपवलेले असतात. कागदपत्रे एन्क्रिप्ट करून ठेवली जातात.",
+        "हम पासवर्ड, OTP या कैप्चा कभी नहीं माँगते और अंतिम 'सबमिट' कभी नहीं दबाते। आधार, पैन और बैंक नंबर स्क्रीन पर छिपे रहते हैं। दस्तावेज़ एन्क्रिप्ट करके रखे जाते हैं।") }}</p>
+  <button class="big go" name="agree" value="1">{{ L("I agree. Start", "मी सहमत आहे. सुरू करा", "मैं सहमत हूँ। शुरू करें") }}</button>
+</form>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ L("Schemes for you", "तुमच्यासाठी योजना", "आपके लिए योजनाएँ") }}</h1>
+
+{% if by.eligible %}
+  <p class="alert ok"><strong>{{ L("You may qualify for " ~ by.eligible|length ~ " schemes.", "तुम्ही " ~ by.eligible|length ~ " योजनांसाठी पात्र असू शकता.",
+     "आप " ~ by.eligible|length ~ " योजनाओं के पात्र हो सकते हैं।") }}</strong> {{ L("They are listed best first. Start with the first one.", "सर्वोत्तम आधी दिल्या आहेत. पहिल्या योजनेपासून सुरुवात करा.", "सबसे अच्छी पहले हैं। पहली योजना से शुरू करें।") }}</p>
+{% endif %}
+{% if by.need_more_info %}
+  <p class="alert warn">{{ L(by.need_more_info|length ~ " more schemes need a few more answers.", "आणखी " ~ by.need_more_info|length ~ " योजनांसाठी काही उत्तरे हवी आहेत.",
+     by.need_more_info|length ~ " और योजनाओं के लिए कुछ जवाब चाहिए।") }}
+     {% if unfinished %}<br><a href="{{ url_for('ask') }}"><strong>{{ L("Continue the questions", "प्रश्न पुढे सुरू ठेवा", "सवाल जारी रखें") }}</strong></a>{% endif %}</p>
+{% endif %}
+
+<nav class="filters" aria-label="{{ L('Filter', 'गाळणी', 'फ़िल्टर') }}">
+  {% for k in ['eligible', 'need_more_info', 'not_eligible', 'unverified'] if by[k] %}
+    <a href="{{ url_for('schemes_page', show=k) }}" {% if k == show %}aria-current="true"{% endif %}>{{ SL(k) }} ({{ by[k]|length }})</a>
+  {% endfor %}
+</nav>
+
+{% if show == 'unverified' %}
+  <p class="muted">{{ L("We could not check the rules of these against an official source, so we cannot say if you qualify.",
+     "यांचे नियम अधिकृत स्रोताशी तपासता आले नाहीत, म्हणून तुम्ही पात्र आहात का ते सांगता येत नाही.", "इनके नियम किसी आधिकारिक स्रोत से जाँचे नहीं जा सके, इसलिए पात्रता बताई नहीं जा सकती।") }}</p>
+{% endif %}
+
+{% for r in items %}
+  <a class="card {{ r['status'] }}" href="{{ url_for('scheme_page', sid=r['scheme_id']) }}">
+    {% if r.get('rank') == 1 and r['status'] == 'eligible' %}<span class="badge">{{ L("Start here", "येथून सुरुवात", "यहाँ से शुरू") }}</span>{% endif %}
+    <strong>{{ r['name'] }}</strong>
+    <span class="ben">{{ r['benefit']['text'] }}</span>
+    <span class="chip">{{ SL(r['status']) }}</span>
+  </a>
+{% else %}
+  <p>{{ L("Nothing here.", "इथे काही नाही.", "यहाँ कुछ नहीं।") }}</p>
+{% endfor %}
+
+{% if conflicts and show == 'eligible' %}
+  <h2>{{ L("You cannot get both", "दोन्ही मिळत नाहीत", "दोनों नहीं मिल सकतीं") }}</h2>
+  {% for c in conflicts %}<p><strong>{{ c.a }}</strong> / <strong>{{ c.b }}</strong><br>{{ c.reason }}</p>{% endfor %}
+{% endif %}
+
+<p class="small muted">{{ L("Decided by fixed rules, not by AI. Checked on " ~ checked.strftime('%d %b %Y') ~ ". Scheme details are in English for now.",
+   "निर्णय ठरलेल्या नियमांनुसार, AI कडून नाही. तपासणी: " ~ checked.strftime('%d %b %Y') ~ ". योजनांची माहिती सध्या इंग्रजीत आहे.",
+   "निर्णय तय नियमों से होता है, AI से नहीं। जाँच: " ~ checked.strftime('%d %b %Y') ~ "। योजनाओं की जानकारी अभी अंग्रेज़ी में है।") }}</p>
+{% endblock %}
