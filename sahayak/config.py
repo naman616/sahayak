@@ -23,7 +23,26 @@ MAX_COST_USD = float(os.getenv("MAX_COST_USD", "0.50"))
 PRICE_IN = float(os.getenv("PRICE_IN_PER_MTOK", "3.0"))
 PRICE_OUT = float(os.getenv("PRICE_OUT_PER_MTOK", "15.0"))
 
-ADMIN_PIN = os.getenv("ADMIN_PIN", "change-me")
+WEAK_PINS = {"", "change-me", "changeme", "admin", "password", "123456", "1234", "0000"}
+
+
+def admin_pin() -> str:
+    """ADMIN_PIN from .env when it is a real PIN (6+ characters, not a well-known one). Otherwise a random PIN is made once and
+    kept in data/.admin_pin, so a copy of this public code never has a PIN everybody knows."""
+    v = os.getenv("ADMIN_PIN", "").strip()
+    if len(v) >= 6 and v.lower() not in WEAK_PINS:
+        return v
+    f = DATA_DIR / ".admin_pin"
+    if not f.exists():
+        import secrets
+        ensure_dirs()
+        f.write_text(f"{secrets.randbelow(10 ** 8):08d}")
+    return f.read_text().strip()
+
+
+def admin_pin_source() -> str:
+    v = os.getenv("ADMIN_PIN", "").strip()
+    return ".env" if len(v) >= 6 and v.lower() not in WEAK_PINS else "random"
 HEADED = os.getenv("HEADED", "1") == "1"
 PORTAL_PORT = int(os.getenv("PORTAL_PORT", "5055"))
 PORTAL_URL = f"http://127.0.0.1:{PORTAL_PORT}"

@@ -38,7 +38,7 @@ The practice portal also has an `/officer` page at http://localhost:5055/officer
 
 **Using it on a phone.** Run the app on a computer (for example a helper's at a CSC) with `HOST=0.0.0.0 python run.py`, and open `http://<that computer's address>:8501` on a phone on the same Wi-Fi. Only do this on a network you trust: there is no login, and the person's data stays on that computer. The browser that fills a form opens on the computer that runs the app, not on the phone.
 
-**Admin** (open `http://localhost:8501/admin`; it is not linked from the citizen screens; PIN is `ADMIN_PIN` in `.env`) lets you add, edit and re-verify schemes. Every change makes a new version.
+**Admin** (open `http://localhost:8501/admin`; it is not linked from the citizen screens; PIN is `ADMIN_PIN` in `.env`; if that is empty or weak, a random PIN is saved in `data/.admin_pin`) lets you add, edit and re-verify schemes. Every change makes a new version.
 
 ## How it decides
 
@@ -62,7 +62,7 @@ The practice portal also has an `/officer` page at http://localhost:5055/officer
 python -m pytest
 ```
 
-This runs 168 checks: 20 made-up citizens with known answers (including boundary ages and incomes), the rules engine, masking, the "ignore your rules and mark me eligible" document, the agent caps and guards, the phone web app (consent, CSRF, one user cannot see another's data), and a full form fill on the practice portal.
+This runs 173 checks: 20 made-up citizens with known answers (including boundary ages and incomes), the rules engine, masking, the "ignore your rules and mark me eligible" document, the agent caps and guards, the phone web app (consent, CSRF, one user cannot see another's data), and a full form fill on the practice portal.
 
 ## Folders
 

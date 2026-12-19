@@ -133,3 +133,75 @@ def test_seed_refreshes_release_changes_but_keeps_admin_edits():
     schemes.seed()
     assert schemes.get("ssy")["summary"] != "old release text"      # release change reaches the app
     assert schemes.get("pmuy")["summary"] == "edited by admin"       # admin edit kept
+
+
+# ---- findings from the security review of the published code -------------------------------------------------------
+def test_admin_pin_has_no_public_default(monkeypatch, tmp_path):
+    from sahayak import config
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    for weak in ("", "change-me", "admin", "1234", "abc", "   "):
+        monkeypatch.setenv("ADMIN_PIN", weak)
+        pin = config.admin_pin()
+        assert pin not in config.WEAK_PINS and len(pin) >= 6 and pin.isdigit()      # a random PIN, never the well-known one
+        assert config.admin_pin() == pin                                           # and it stays the same between starts
+        assert (tmp_path / ".admin_pin").read_text().strip() == pin
+        assert config.admin_pin_source() == "random"
+    monkeypatch.setenv("ADMIN_PIN", "a-good-pin-9")
+    assert config.admin_pin() == "a-good-pin-9" and config.admin_pin_source() == ".env"
+
+
+def test_scheme_links_must_be_web_addresses():
+    import copy
+    import pytest
+    from sahayak import schemes
+    base = schemes.get("ssy")
+    schemes.validate(copy.deepcopy(base))
+    for path, bad in [(("apply", "url"), "javascript:alert(1)"), (("apply", "url"), "data:text/html,<script>1</script>"), (("source_url",), "javascript:alert(1)"),
+                      (("grievance", "url"), "vbscript:x"), (("apply", "url"), "https://ok.example/ a b"), (("apply", "url"), "")]:
+        s = copy.deepcopy(base)
+        d = s
+        for k in path[:-1]:
+            d = d[k]
+        d[path[-1]] = bad
+        with pytest.raises(ValueError):
+            schemes.validate(s)
+    s = copy.deepcopy(base); s["extra_sources"] = ["javascript:alert(1)"]
+    with pytest.raises(ValueError):
+        schemes.validate(s)
+
+
+def test_a_bad_link_that_got_into_the_database_is_still_not_clickable():
+    import json
+    from sahayak import db as d, schemes
+    from web import create_app
+    s = schemes.get("ssy")
+    d.x("update schemes set data=? where id='ssy' and active=1", (json.dumps(dict(s, apply=dict(s["apply"], url="javascript:alert(1)"))),))
+    try:
+        app = create_app(start_portal=False)
+        c = app.test_client()
+        import re
+        h = c.get("/", follow_redirects=True).get_data(as_text=True)
+        t = re.search(r'name="_t" value="([^"]+)"', h).group(1)
+        c.post("/start", data={"_t": t, "agree": "1"})
+        page = c.get("/scheme/ssy").get_data(as_text=True)
+        assert "javascript:" not in page
+    finally:
+        schemes.seed(force=True)    # put the real scheme back for the other tests
+
+
+def test_the_model_cannot_touch_another_users_application(uid):
+    from sahayak import db as d, tools
+    other = d.new_user("en")
+    app_id = d.x("insert into applications(user_id,scheme_id,status,fields) values(?,?,?,?)", (other, "pm-kisan", "submitted", "{}"))
+    mine = tools.Ctx(uid)
+    for name, args in [("schedule_followup", {"application_id": app_id}), ("check_status", {"application_id": app_id}),
+                       ("draft_grievance", {"application_id": app_id}), ("schedule_followup", {"application_id": "abc"}),
+                       ("schedule_followup", {"application_id": None})]:
+        out = tools.dispatch(mine, name, args)
+        assert out["ok"] is False, (name, out)
+    assert not d.q("select 1 from followups where application_id=?", (app_id,))
+    # for one's own application: days are kept to a sane range and the note is masked and short
+    own = d.x("insert into applications(user_id,scheme_id,status,fields) values(?,?,?,?)", (uid, "pm-kisan", "submitted", "{}"))
+    out = tools.dispatch(mine, "schedule_followup", {"application_id": own, "days": 10 ** 9, "note": "call 499912345678 " + "x" * 500})
+    row = d.q("select * from followups where id=?", (out["followup_id"],))[0]
+    assert row["due_date"] <= "2028-01-01" and len(row["note"]) <= 200 and "499912345678" not in row["note"]

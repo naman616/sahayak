@@ -151,16 +151,36 @@ def prefill_form(ctx: Ctx, scheme_id: str) -> dict:
             "next": "The user must review every field on the Application review screen before anything is filled."}
 
 
+def _own_application(ctx: Ctx, application_id) -> dict | None:
+    """The model can name any application id: only the user's own are ever touched."""
+    try:
+        rows = db.q("select id from applications where id=? and user_id=?", (int(application_id), ctx.user_id))
+    except (TypeError, ValueError):
+        return None
+    return rows[0] if rows else None
+
+
+_NOT_YOURS = {"ok": False, "error": "No such application for this user."}
+
+
 def schedule_followup(ctx: Ctx, application_id: int, days: int = 7, note: str = "Check status") -> dict:
-    return {"ok": True, "followup_id": tracker.schedule_followup(ctx.user_id, application_id, int(days), note)}
+    if not _own_application(ctx, application_id):
+        return dict(_NOT_YOURS)
+    days = max(1, min(int(days), 365))
+    note = security.mask_pii(str(note or "Check status"))[:200]
+    return {"ok": True, "followup_id": tracker.schedule_followup(ctx.user_id, int(application_id), days, note)}
 
 
 def check_status(ctx: Ctx, application_id: int) -> dict:
-    return tracker.check_status(ctx.user_id, application_id)
+    if not _own_application(ctx, application_id):
+        return dict(_NOT_YOURS)
+    return tracker.check_status(ctx.user_id, int(application_id))
 
 
 def draft_grievance(ctx: Ctx, application_id: int) -> dict:
-    return tracker.draft_grievance(ctx.user_id, application_id)
+    if not _own_application(ctx, application_id):
+        return dict(_NOT_YOURS)
+    return tracker.draft_grievance(ctx.user_id, int(application_id))
 
 
 HANDOFF = {

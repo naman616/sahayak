@@ -1,5 +1,6 @@
 """Scheme store: versioned rules in SQLite, seeded from schemes_seed.py. Edits create a new version, old ones stay."""
 import json
+import re
 from datetime import date
 
 from . import config, db
@@ -30,6 +31,13 @@ def validate(s: dict) -> dict:
         raise ValueError("duplicate rule ids")
     for r in s["rules"]:
         _check_cond(r["cond"])
+    urls = [("source_url", s.get("source_url")), ("apply.url", (s.get("apply") or {}).get("url")),
+            ("grievance.url", (s.get("grievance") or {}).get("url"))] + [("extra_sources", u) for u in s.get("extra_sources") or []]
+    for name, u in urls:   # a "javascript:" link would run in the visitor's browser
+        if u and not (isinstance(u, str) and re.match(r"https?://[^\s<>\"']+$", u)):
+            raise ValueError(f"{name} must be a web address starting with http:// or https://")
+    if not re.match(r"https?://", (s.get("apply") or {}).get("url") or ""):
+        raise ValueError("apply.url must be a web address starting with http:// or https://")
     if s["verified"]:
         if not s.get("source_url", "").startswith("http"):
             raise ValueError("verified scheme needs a source_url")

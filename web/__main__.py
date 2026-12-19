@@ -18,6 +18,10 @@ def main():
     host = os.getenv("HOST", "127.0.0.1")
     port = free_port(int(os.getenv("PORT", "8501")), host)
     app = create_app()
+    from sahayak import config
+    if config.admin_pin_source() == "random":   # tell the owner where the admin PIN is (never print the PIN itself)
+        config.admin_pin()
+        print(f"  Admin screen (/admin): ADMIN_PIN in .env is empty or weak, so a random PIN was made. Read it in {config.DATA_DIR / '.admin_pin'}\n", flush=True)
     print(f"\n  Sahayak is running.  Open  http://localhost:{port}\n  (press Ctrl+C to stop)\n", flush=True)
     try:
         from waitress import serve  # a real server: no development warning, handles several phones at once

@@ -58,7 +58,7 @@
     <button class="big go">{{ L("Prepare my application", "माझा अर्ज तयार करा", "मेरा आवेदन तैयार करें") }}</button>
   </form>
 {% endif %}
-<a class="btn quiet" href="{{ r['apply']['url'] }}" target="_blank" rel="noopener">{{ L("Official page", "अधिकृत पान", "आधिकारिक पृष्ठ") }}</a>
+<a class="btn quiet" href="{{ r['apply']['url']|safe_url }}" target="_blank" rel="noopener">{{ L("Official page", "अधिकृत पान", "आधिकारिक पृष्ठ") }}</a>
 
 <details>
   <summary>{{ L("How we checked this", "आम्ही हे कसे तपासले", "हमने यह कैसे जाँचा") }}</summary>

@@ -4,6 +4,7 @@ All decisions come from the same engine as before (rules engine, agent loop, for
 screens and moves data between them.
 """
 import json
+import re
 import secrets
 import time
 from datetime import timedelta
@@ -80,6 +81,8 @@ def create_app(start_portal: bool = True) -> Flask:
         resp.headers["Referrer-Policy"] = "no-referrer"
         resp.headers["Cache-Control"] = "no-store"
         return resp
+
+    app.jinja_env.filters["safe_url"] = lambda u: u if re.match(r"https?://", u or "") else "#"
 
     @app.context_processor
     def helpers():
@@ -437,7 +440,7 @@ def create_app(start_portal: bool = True) -> Flask:
                 n, first = 0, time.time()
             if n >= 5:
                 flash(("bad", "Too many wrong tries. Wait ten minutes.", "खूप चुकीचे प्रयत्न. दहा मिनिटे थांबा.", "बहुत गलत प्रयास। दस मिनट रुकें।"))
-            elif secrets.compare_digest(request.form["pin"], config.ADMIN_PIN):
+            elif secrets.compare_digest(request.form["pin"], config.admin_pin()):
                 tries.pop(request.remote_addr, None)
                 session["admin_until"] = time.time() + 1800   # thirty minutes, not the 60 days of a normal visit
             else:
