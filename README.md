@@ -3,7 +3,7 @@
 **Find the government schemes your family qualifies for, get the papers and application ready, and know exactly where to go.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-17684a.svg)](LICENSE)
-[![Project site](https://img.shields.io/badge/site-GitHub%20Pages-17684a.svg)](https://naman616.github.io/sahayak/)
+[![Project site](https://img.shields.io/badge/site-GitHub%20Pages-17684a.svg)](https://sahayak-sand.vercel.app/demo/)
 
 Sahayak is a free, open-source helper for people who do not know which government schemes they can get. It was built first for rural families in Maharashtra, with a phone in mind: it asks a few short questions in **Marathi, Hindi or English**, shows the schemes the person may qualify for (best first, with the exact reason and the official source), checks their papers, prepares the application for review, and says what to carry and which office to visit, with a map link for their taluka or for where they are.
 
